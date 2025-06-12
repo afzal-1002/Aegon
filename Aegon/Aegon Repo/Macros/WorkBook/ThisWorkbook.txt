@@ -1,0 +1,191 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "ThisWorkbook"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = True
+Option Explicit
+
+        '*************************************************************************************
+        'Procedure/Function Name:      Workbook_BeforeClose
+        'Purpose:
+        'Author:      Leanne Dalgleish
+        'Date:          Unknown
+        '*************************************************************************************
+        'Date:          Amendment:          Developer:
+        '
+        '
+        '
+        '*************************************************************************************
+    
+    Private Sub Workbook_BeforeClose(Cancel As Boolean)
+    On Error GoTo ErrorHandler
+        '----Added below code on 17/01/2012-----
+10  Set wkbkFutPro = ActiveWorkbook
+    Dim i As Integer
+20  Set wksProjInput = wkbkFutPro.Worksheets("Proj-input")
+30  wksProjInput.Range("R13").Value = "0"  'Set the Avg Premium as zero
+40  For i = 118 To 129
+50  wksProjInput.Range("C" & i).Value = "0"  'Set the 12 months premium as zero
+60  Next
+    '------------------------------------
+70  Exit Sub
+ErrorHandler:
+80  If IsMacroDeveloper(UCase(Environ("UserName"))) Then
+90  Stop
+100 Resume
+110 End If
+    
+120 gErr.Number = Err.Number
+130 gErr.Description = Err.Description
+140 If Err.Source = gErr.Source Then
+150 gErr.Source = "Workbook_BeforeClose(Cancel As Boolean) - " & Erl & ":" & Err.Source
+160 Else
+170 gErr.Source = "Workbook_BeforeClose(Cancel As Boolean) - " & Erl
+180 End If
+190 gErr.Erl = Erl
+200 Call modError.Handler
+    End Sub
+
+
+Private Sub Workbook_Open()
+
+Rem Expiry Code
+On Error GoTo errHandler
+9 gsProcName = "Workbook_Open"
+10 gsOffshoreUser = ThisWorkbook.Sheets("Collect via macro").Range("Offshore_User")
+11 If gsOffshoreUser = "Onshore Use" Then
+    'log access:
+20    Call LogAccess
+21 Else: End If ' no logging as spreadsheet is offshore and will return errors
+
+ 'Declare variables
+    Dim sUserName As String
+    Dim dteAccess As Date
+    Dim f As TextStream
+    Dim wsh As WshNetwork
+    Dim fso As FileSystemObject
+30  Set wsh = New WshNetwork
+40  Set fso = New FileSystemObject
+    
+    'Record the user ID and date/time the s/sheet was accessed
+50  sUserName = wsh.UserName
+
+    'if user in MDT ask if user wants to enter debug mode...
+60  If ModFunctions.IsMacroDeveloper(sUserName) Then
+
+'RS 22.04.2015 - Enter debug mode check no longer required
+'70  If MsgBox("Enter Debug Mode?", vbQuestion + vbYesNo, gsAPP_NO & " - " & gsAPP_NAME) _
+'            = vbYes Then
+'90  gblnDevelopmentMode = True
+'100 Else
+'110 gblnDevelopmentMode = False
+'120 End If
+
+130 Else
+140     gblnDevelopmentMode = False
+150 End If
+
+'*********Added below code under project P2985 by Pradip on 28/11/2012*****************
+151 Sheets("Phase Allocation").Activate
+152 Range("IsPhasedCalc").Value = "No"
+153 Range("IsPolFee").Value = "No"
+154 Sheets("Collect via Macro").Activate
+'****************end of addition*******************************************************
+    
+    'Set the value of object variables to nothing
+160 Set wsh = Nothing
+170 Set fso = Nothing
+180 Set f = Nothing
+190 Exit Sub
+errHandler:
+   Set wsh = Nothing
+    Set fso = Nothing
+    Set f = Nothing
+    gErr.Number = Err.Number
+    gErr.Description = Err.Description
+    If Err.Source = gErr.Source Then
+        gErr.Source = "Workbook_Open - " & Erl & ":" & Err.Source
+    Else
+        gErr.Source = "Workbook_Open - " & Erl
+    End If
+    gErr.Erl = Erl
+    Application.ScreenUpdating = True
+    On Error GoTo 0
+    Call modError.Handler
+
+End Sub
+
+
+'*****************************************************************************
+'Comments       : Sub routine to record details of the user in an access log
+'
+'Date             Developer                  Action
+'******************************************************************************
+'29/12/10         Rachana             Generated
+'------------------------------------------------------------------------------
+Private Sub LogAccess()
+On Error GoTo errHandler
+90    Call modGlobals.InitializeValues
+91    Call modUtility.RecordUserAccess
+    Exit Sub
+    
+errHandler:
+95    gErr.Number = Err.Number
+96    gErr.Description = Err.Description
+97    If Err.Source = gErr.Source Then
+98        gErr.Source = "LogAccess - " & Erl & ":" & Err.Source
+    Else
+100        gErr.Source = "LogAccess - " & Erl
+    End If
+    Err.Raise gErr.Number, gErr.Source, gErr.Description
+End Sub
+
+Private Sub Workbook_Close()
+Call Close_Annrates_files
+End Sub
+
+
+'*************************************************************************************
+'Sub Routine:   Workbook_BeforeSave
+'Purpose:       This routine creates a Security Incident Log for the s/sheet if one
+'               doesn't already exist.  It then records the username, date/time of
+'               incident, the type of security incident and the s/sheet name in the
+'               Security Incident Log.
+'Author:        Paul Humphreys
+'Date:          10 April 2008
+'*************************************************************************************
+'Date:          Amendment:
+'
+'*************************************************************************************
+
+Private Sub Workbook_BeforeSave(ByVal SaveAsUI As Boolean, Cancel As Boolean)
+    Dim sUserName As String
+
+'Dim wsh As WshNetwork
+'Set wsh = New WshNetwork
+
+    Dim wsh As Object
+    Set wsh = CreateObject("WScript.Network")
+
+On Error Resume Next
+
+sUserName = wsh.UserName
+
+'Satya 10/06/2015 - Save as functionality enabled under P3576
+'If SaveAsUI Then
+'    If Not ModFunctions.IsMacroDeveloper(sUserName) Then
+'    MsgBox "You cannot save this workbook anywhere!"
+'        Cancel = True
+'    End If
+'End If
+
+End Sub
+
+
+
+
+
